@@ -24,6 +24,7 @@ test('deny foreign calls, route uploads unchanged, keep the session out of the w
   assert.equal((await fetch(base, {headers:{...headers, Origin:'https://outside.invalid'}})).status, 403);
   for (const url of ['/api/list/?q=1', '/media/image.png', '/desktop/setup/']) {
     const response = await fetch(base + url, {headers, method:'POST', body:'hello'});
+    assert.equal(response.headers.get('referrer-policy'), 'same-origin');
     assert.deepEqual(await response.json(), ['api', url, 'test', 'hello']);
   }
   for (const url of ['/farms/42/edit', '/_next/static/chunk.js']) {

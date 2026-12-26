@@ -80,6 +80,11 @@ def backend():
     source = re.sub(r"(?m)^SECRET_KEY = .*", "SECRET_KEY = os.environ['FARM_SECRET']", source)
     source = re.sub(r"(?m)^load_dotenv.*|^.*django.contrib.postgres.*", "", source)
     settings.write_text(source + "\nfrom desktop_settings import *\n", encoding="utf8")
+    users = dest / "users/views.py"
+    auth = users.read_text(encoding="utf8").replace("@permission_classes([AllowAny])",
+                                                   "@permission_classes([IsAuthenticated])")
+    auth = auth.replace("class LoginView(APIView):", "class LoginView(APIView):\n    permission_classes = [AllowAny]")
+    users.write_text(auth, encoding="utf8")
     for module in ("farms", "transactions", "activity", "dailylog"):
         path = dest / module / "views.py"
         tree = LocalUploads().visit(ast.parse(path.read_text(encoding="utf8")))

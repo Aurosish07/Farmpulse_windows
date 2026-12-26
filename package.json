@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test tests/*.test.cjs",
-    "installer": "electron-builder --win nsis --x64"
+    "installer": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {"electron":"45.8.2","electron-builder":"26.18.0"},
   "build": {

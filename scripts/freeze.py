@@ -11,7 +11,7 @@ env = dict(os.environ, FARM_HOME=str(stage / "scratch"), FARM_SECRET="packaging-
 args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--noupx",
         "--name", "api", "--distpath", str(stage), "--workpath", str(stage / "freeze"),
         "--specpath", str(stage), "--paths", str(source), "--add-data", f"{source / 'setup.html'}:.",
-        "--hidden-import", "settings", "--hidden-import", "desktop_urls",
+        "--hidden-import", "urls", "--hidden-import", "settings", "--hidden-import", "desktop_urls",
         "--hidden-import", "django.db.backends.sqlite3.base",
         "--collect-all", "rest_framework", "--collect-all", "rest_framework_simplejwt",
         "--collect-all", "corsheaders"]

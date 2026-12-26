@@ -20,7 +20,7 @@ async function gateway(api, web, token) {
     }, response => {
       res.writeHead(response.statusCode, {
         ...response.headers, 'cache-control': 'no-store',
-        'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer'
+        'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin'
       });
       response.on('error', () => res.destroy());
       response.pipe(res);

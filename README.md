@@ -1,0 +1,38 @@
+# FarmPulses for Windows 11
+
+This project builds a single-PC, offline edition for a fresh Windows 11 x64 installation. It is a development build. A Windows install and recovery test is still required before client use.
+
+## What runs locally
+
+Electron starts a production Next.js server and a packaged Django/Waitress process on randomly assigned loopback ports. A local gateway checks a new private session value on each launch. The desktop window blocks external network requests and uses an in-memory browser profile. Live weather and remote geocoding are disabled. The first launch creates a local administrator and the first farm together. Subsequent launches start at sign-in.
+
+SQLite, uploads, a per-installation signing secret and backups live under `%LOCALAPPDATA%\FarmPulses\Data`. Keep the same Windows account when upgrading. No client-side Docker, Node, Python, database service or cloud account is intended.
+
+## Developer build
+
+Use a private Windows 11 x64 build machine with Git, Python 3.12 and the Python launcher, Node 24 with npm, PowerShell and Microsoft Edge. The build computer needs network access for package downloads. Use a short local path to limit Windows path length issues.
+
+1. Clone this project. From the project root, clone the two authorized source repositories into `.private/backend` and `.private/frontend`. Use complete Git checkouts containing the exact commits pinned in `scripts/stage.py`.
+2. Run the following in PowerShell from the project root.
+
+```powershell
+.\scripts\build.ps1
+```
+
+The script exports tracked files from the pinned revisions into disposable staging folders. It applies desktop settings, replaces cloud upload operations, disables online dashboard calls, installs build dependencies, runs the API tests, freezes the Python service, builds the production site and exercises it in Edge. It then builds a per-user NSIS installer and tests the unpacked Electron app with a temporary profile.
+
+Only consider `dist/FarmPulses-Setup-0.1.0.exe` a candidate if the entire script succeeds. No release is published. Signing is not configured. Keep private checkouts, staged files, binaries and build logs out of public repositories. Never commit a client profile or production secrets.
+
+## Tests
+
+- `npm test` exercises local routing, launch credentials, origin checks and upload forwarding.
+- `python tests/smoke.py` runs against the staged service. Pass the frozen executable path to repeat the checks against the packaged service. These tests use a temporary database and synthetic records.
+- `node tests/browser.cjs` runs setup, sign-in, farm selection and dashboard checks with external browser requests blocked. Set `CHROMIUM_PATH` to a local Chromium-compatible executable. Supply the unpacked desktop executable as an argument to run the Electron check instead.
+
+## Data and pilot release
+
+The first startup of a day with an existing database takes a verified ZIP snapshot of SQLite and media before migrations. The seven most recent daily archives stay in the local backups directory. These archives are unencrypted and share the same disk. Keep protected copies on separate storage. There is no automatic cross-PC synchronization or built-in restore screen.
+
+Before handing the installer to a client, test it on a disconnected clean Windows 11 machine. Check first launch, file uploads, Excel save dialogs, an application restart, shutdown without leftover processes and upgrade with existing data. Rehearse recovery with a separate test profile and compare restored records and files. Confirm the local data directory survives uninstall. Review dependency and signing requirements before distribution.
+
+When changing either source revision, review the staging transformations before changing the pins. In particular, verify dynamic routes, local media handling, new external calls and database migrations.

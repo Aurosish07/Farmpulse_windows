@@ -37,3 +37,4 @@ if (!(Test-Path $env:CHROMIUM_PATH)) {
 }
 Invoke-BuildStep node tests/browser.cjs
 Invoke-BuildStep npm.cmd run installer
+Invoke-BuildStep node tests/browser.cjs dist/win-unpacked/FarmPulses.exe

@@ -5,3 +5,9 @@ dist/
 __pycache__/
 .env*
 *.log
+*.sqlite3*
+*.db
+*.zip
+*.exe
+*.pfx
+*.pem

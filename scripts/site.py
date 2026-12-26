@@ -13,6 +13,8 @@ if not (standalone / "server.js").is_file():
 if site.exists():
     shutil.rmtree(site)
 shutil.copytree(standalone, site)
+if standalone.parent.name == "stage":
+    shutil.copytree(standalone.parents[1] / "node_modules", site / "node_modules", dirs_exist_ok=True)
 shutil.copytree(web / "public", site / "public", dirs_exist_ok=True)
 shutil.copytree(web / ".next/static", site / ".next/static", dirs_exist_ok=True)
 server = site / "server.js"

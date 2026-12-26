@@ -64,6 +64,28 @@ with tempfile.TemporaryDirectory(prefix="Farm test ") as directory:
         farms = get("/api/farms/").json()["farms"]
         assert len(farms) == 1 and farms[0]["name"] == data["farm"]
         pk = farms[0]["id"]
+        base = f"/api/farms/{pk}/"
+        call(base + "inventory/", 401)
+        day = "2026-04-21"
+        item = call(base + "inventory/", 201, headers=headers, json={
+            "name": "Seeds", "sku_id": "test-one", "date_acquired": day,
+            "quantity": "12.345", "inventory_type": "consumable"
+        }).json()
+        assert item["quantity"] == "12.345"
+        for kind, amount in [("income", "10.10"), ("income", "0.20"), ("expense", "3.05")]:
+            receipt = call(base + "transactions/", 201, headers=headers,
+                           data={"type": kind, "date": day, "category": "Test",
+                                 kind + "_item": "Seed", "amount": amount},
+                           files={"attachment_file": ("receipt.pdf", b"receipt")}).json()
+            assert get(receipt["attachment"]).content == b"receipt"
+        assert get(base + "transactions/stats/").json()["net_profit"] == 7.25
+        log = call(base + "dailylogs/", 201, headers=headers, data={"date": day},
+                   files={"attachment_files": ("log.txt", b"daily log")}).json()
+        assert get(log["attachments"][0]["file"]).content == b"daily log"
+        activity = call("/api/activities/", 201, headers=headers,
+                        data={"date": day, "farm": pk, "activity_type": "Watering"},
+                        files={"picture": ("field.png", b"field")}).json()
+        assert get(activity["picture"]).content == b"field"
         get(f"/api/api/dashboard/{pk}/")
         def upload():
             return call(f"/api/farms/{pk}/images/", 201, headers=headers,
@@ -78,4 +100,4 @@ with tempfile.TemporaryDirectory(prefix="Farm test ") as directory:
     with ZipFile(next((home / "backups").glob("*.zip"))) as archive:
         assert archive.read(url.lstrip("/")) == b"example"
         assert "farm.sqlite3" in archive.namelist()
-    print("PASS: access gate, setup, JWT, farms, dashboard, uploads, restart, backup")
+    print("PASS: access gate, setup, JWT, farms, stock, financial totals, dashboard, four upload paths, restart, backup")

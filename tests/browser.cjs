@@ -6,8 +6,45 @@ const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
+async function exercise(page) {
+  const password = require('node:crypto').randomUUID();
+  const fields = {farm:'Demo Orchard', name:'Owner', phone:'9000000000',
+    email:'demo@example.org', password, confirm:password};
+  for (const [key, value] of Object.entries(fields)) {
+    await page.fill('[name="' + key + '"]', value);
+  }
+  await page.click('form button');
+  await page.waitForURL('**/login');
+  await page.fill('[name=email]', fields.email);
+  await page.fill('[name=password]', password);
+  await page.press('[name=password]', 'Enter');
+  await page.getByText('Demo Orchard', {exact:true}).first().click();
+  await page.waitForURL('**/dashboard');
+  await page.getByText('Offline mode', {exact:true}).waitFor();
+}
+
+async function packaged(executablePath, home) {
+  const { _electron } = require('../stage/web/node_modules/playwright');
+  const app = await _electron.launch({
+    executablePath, args: ['--user-data-dir=' + path.join(home, 'Profile')],
+    env: { ...process.env, LOCALAPPDATA: home, APPDATA: home }
+  });
+  try {
+    const page = await app.firstWindow();
+    await page.waitForURL('**/desktop/setup/', {timeout:180000});
+    await exercise(page);
+    console.log('PASS: unpacked Electron first launch and sign-in');
+  } finally {
+    await app.close();
+  }
+}
+
 async function main() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'FarmPulses-e2e-'));
+  if (process.argv[2]) {
+    try { return await packaged(path.resolve(process.argv[2]), home); }
+    finally { fs.rmSync(home, {recursive:true, force:true, maxRetries:20, retryDelay:250}); }
+  }
   const app = await launch(path.resolve(__dirname, '../stage'), home,
     error => { console.error(error); process.exitCode = 1; }, process.env.FARM_TEST_PYTHON);
   let browser;
@@ -27,20 +64,7 @@ async function main() {
     });
     try {
       await page.goto(app.origin + app.start);
-      const password = require('node:crypto').randomUUID();
-      const fields = {farm:'Demo Orchard', name:'Owner', phone:'9000000000',
-        email:'demo@example.org', password, confirm:password};
-      for (const [key, value] of Object.entries(fields)) {
-        await page.fill('[name="' + key + '"]', value);
-      }
-      await page.click('form button');
-      await page.waitForURL('**/login');
-      await page.fill('[name=email]', fields.email);
-      await page.fill('[name=password]', password);
-      await page.press('[name=password]', 'Enter');
-      await page.getByText('Demo Orchard', {exact:true}).first().click();
-      await page.waitForURL('**/dashboard');
-      await page.getByText('Offline mode', {exact:true}).waitFor();
+      await exercise(page);
       assert.deepEqual(errors, []);
       console.log('PASS: offline setup, login, farm selection, dashboard');
     } catch (error) {

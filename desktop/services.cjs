@@ -12,13 +12,21 @@ async function launch(root, home, onFailure, python) {
     stopping = true;
     proxy?.close();
     proxy?.closeAllConnections();
-    for (const child of children) child.stdin.end();
+    for (const child of children) {
+      child.stdin.end();
+      const timeout = setTimeout(() => {
+        if (child.exitCode === null) child.kill();
+      }, 15000);
+      timeout.unref();
+      child.once('exit', () => clearTimeout(timeout));
+    }
   }
   function run(executable, args, env, api) {
     return new Promise((resolve, reject) => {
       const child = spawn(executable, args, { windowsHide: true, env: {...process.env, ...env} });
       children.add(child);
       child.stdin.on('error', () => {});
+      // Only the API receives the launch credential, over its private stdin.
       if (api) child.stdin.write(token + '\n');
       const name = api ? 'Database service' : 'Web interface';
       const timer = setTimeout(() => reject(Error(name + ' startup timed out')), 180000);
@@ -32,7 +40,8 @@ async function launch(root, home, onFailure, python) {
           if (proxy) onFailure(error);
         }
       });
-      child.stderr.pipe(process.stderr, {end: false});
+      if (process.stderr) child.stderr.pipe(process.stderr, {end: false});
+      else child.stderr.resume();
       createInterface({input: child.stdout}).on('line', line => {
         const match = /^READY (\d+)$/.exec(line);
         if (match) {
