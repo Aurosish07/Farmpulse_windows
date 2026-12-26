@@ -7,19 +7,21 @@ const { gateway } = require('./gateway.cjs');
 async function launch(root, home, onFailure, python) {
   const token = crypto.randomBytes(32).toString('hex');
   const children = new Set();
-  let proxy, stopping = false;
+  let proxy, stopping;
   function stop() {
-    stopping = true;
+    if (stopping) return stopping;
     proxy?.close();
     proxy?.closeAllConnections();
-    for (const child of children) {
+    stopping = Promise.all(Array.from(children, child => new Promise(resolve => {
+      child.once('close', resolve);
       child.stdin.end();
       const timeout = setTimeout(() => {
         if (child.exitCode === null) child.kill();
       }, 15000);
       timeout.unref();
-      child.once('exit', () => clearTimeout(timeout));
-    }
+      child.once('close', () => clearTimeout(timeout));
+    })));
+    return stopping;
   }
   function run(executable, args, env, api) {
     return new Promise((resolve, reject) => {
@@ -31,7 +33,7 @@ async function launch(root, home, onFailure, python) {
       const name = api ? 'Database service' : 'Web interface';
       const timer = setTimeout(() => reject(Error(name + ' startup timed out')), 180000);
       child.once('error', e => { clearTimeout(timer); reject(e); });
-      child.once('exit', code => {
+      child.once('close', code => {
         clearTimeout(timer);
         children.delete(child);
         const error = Error(name + ' stopped (' + code + ')');
@@ -68,7 +70,7 @@ async function launch(root, home, onFailure, python) {
     const {setup} = await result.json();
     return {origin, token, stop, start: setup ? '/desktop/setup/' : '/login'};
   } catch (error) {
-    stop();
+    await stop();
     throw error;
   }
 }

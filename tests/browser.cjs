@@ -1,5 +1,6 @@
 // Run against the staged production site, using the same session gate as Electron.
 const { chromium } = require('../stage/web/node_modules/playwright');
+const { cleanProfile } = require('./cleanup.cjs');
 const { launch } = require('../desktop/services.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -53,10 +54,15 @@ async function packaged(executablePath, home) {
 
 async function main() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'FarmPulses-e2e-'));
-  if (process.argv[2]) {
-    try { return await packaged(path.resolve(process.argv[2]), home); }
-    finally { fs.rmSync(home, {recursive:true, force:true, maxRetries:20, retryDelay:250}); }
+  try {
+    if (process.argv[2]) await packaged(path.resolve(process.argv[2]), home);
+    else await browserTest(home);
+  } finally {
+    await cleanProfile(home);
   }
+}
+
+async function browserTest(home) {
   const app = await launch(path.resolve(__dirname, '../stage'), home,
     error => { console.error(error); process.exitCode = 1; }, process.env.FARM_TEST_PYTHON);
   let browser;
@@ -84,9 +90,8 @@ async function main() {
       throw error;
     }
   } finally {
-    await browser?.close();
-    app.stop();
-    fs.rmSync(home, {recursive:true, force:true, maxRetries:10, retryDelay:200});
+    try { await browser?.close(); }
+    finally { await app.stop(); }
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
