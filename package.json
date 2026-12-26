@@ -1,7 +1,7 @@
 {
   "name": "farmpulses-windows",
   "version": "0.1.0",
-  "description": "FarmPulses offline desktop for Windows 11",
+  "description": "FarmPulses offline desktop for Windows 10 and 11 (x64)",
   "private": true,
   "author": "FarmPulses",
   "main": "desktop/main.cjs",
@@ -20,6 +20,6 @@
       {"from":"stage/site","to":"site","filter":["**/*"]}
     ],
     "win":{"target":"nsis","artifactName":"FarmPulses-Setup-${version}.${ext}"},
-    "nsis":{"oneClick":true,"perMachine":false,"createDesktopShortcut":true,"deleteAppDataOnUninstall":false}
+    "nsis":{"include":"scripts/compatibility.nsh","oneClick":true,"perMachine":false,"createDesktopShortcut":true,"deleteAppDataOnUninstall":false}
   }
 }

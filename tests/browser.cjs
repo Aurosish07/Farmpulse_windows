@@ -15,25 +15,37 @@ async function exercise(page) {
   }
   await page.click('form button');
   await page.waitForURL('**/login');
-  await page.fill('[name=email]', fields.email);
+  await signIn(page, fields);
+  return fields;
+}
+
+async function signIn(page, {email, password, farm}) {
+  await page.fill('[name=email]', email);
   await page.fill('[name=password]', password);
   await page.press('[name=password]', 'Enter');
-  await page.getByText('Demo Orchard', {exact:true}).first().click();
+  await page.getByText(farm, {exact:true}).first().click();
   await page.waitForURL('**/dashboard');
   await page.getByText('Offline mode', {exact:true}).waitFor();
 }
 
 async function packaged(executablePath, home) {
   const { _electron } = require('../stage/web/node_modules/playwright');
-  const app = await _electron.launch({
+  const open = () => _electron.launch({
     executablePath, args: ['--user-data-dir=' + path.join(home, 'Profile')],
     env: { ...process.env, LOCALAPPDATA: home, APPDATA: home }
   });
+  let app = await open();
   try {
     const page = await app.firstWindow();
     await page.waitForURL('**/desktop/setup/', {timeout:180000});
-    await exercise(page);
-    console.log('PASS: unpacked Electron first launch and sign-in');
+    const credentials = await exercise(page);
+    await app.close();
+    app = await open();
+    const restarted = await app.firstWindow();
+    await restarted.waitForURL('**/login', {timeout:180000});
+    await signIn(restarted, credentials);
+    console.log('PASS: setup, sign-in and farm persistence after restart on',
+                os.platform(), os.release(), os.arch());
   } finally {
     await app.close();
   }

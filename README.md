@@ -1,6 +1,8 @@
-# FarmPulses for Windows 11
+# FarmPulses for Windows 10 and 11
 
-This project builds a single-PC, offline edition for a fresh Windows 11 x64 installation. It is a development build. A Windows install and recovery test is still required before client use.
+This project builds a single-PC, offline edition for a fresh Windows 10 or 11 x64 installation. It is a development build. One x64 installer targets both versions. The desktop app bundles Electron and Python. Windows 10 32-bit and native ARM64 builds are outside this target.
+
+[Electron 45.8.2](https://github.com/electron/electron/tree/v45.8.2#platform-support) lists Windows 10 and newer. [Python 3.12](https://docs.python.org/3.12/using/windows.html) supports Windows 8.1 and newer. The installer checks for Windows 10 or later. Use a Windows edition still receiving security updates.
 
 ## What runs locally
 
@@ -10,7 +12,7 @@ SQLite, uploads, a per-installation signing secret and backups live under `%LOCA
 
 ## Developer build
 
-Use a private Windows 11 x64 build machine with Git, Python 3.12 and the Python launcher, Node 24 with npm, PowerShell and Microsoft Edge. The build computer needs network access for package downloads. Use a short local path to limit Windows path length issues.
+Use a private Windows 10 or 11 x64 build machine with Git, Python 3.12 and the Python launcher, Node 24 with npm, PowerShell and Microsoft Edge. The build computer needs network access for package downloads. Use a short local path to limit Windows path length issues.
 
 1. Clone this project. From the project root, clone the two authorized source repositories into `.private/backend` and `.private/frontend`. Use complete Git checkouts containing the exact commits pinned in `scripts/stage.py`.
 2. Run the following in PowerShell from the project root.
@@ -33,6 +35,15 @@ Only consider `dist/FarmPulses-Setup-0.1.0.exe` a candidate if the entire script
 
 The first startup of a day with an existing database takes a verified ZIP snapshot of SQLite and media before migrations. The seven most recent daily archives stay in the local backups directory. These archives are unencrypted and share the same disk. Keep protected copies on separate storage. There is no automatic cross-PC synchronization or built-in restore screen.
 
-Before handing the installer to a client, test it on a disconnected clean Windows 11 machine. Check first launch, file uploads, Excel save dialogs, an application restart, shutdown without leftover processes and upgrade with existing data. Rehearse recovery with a separate test profile and compare restored records and files. Confirm the local data directory survives uninstall. Review dependency and signing requirements before distribution.
+Test the same installer on two clean, disconnected x64 PCs or VMs before client use. Record the OS build and installer hash for each run.
+
+| Test system | Install and first farm | Restart and sign in | Upgrade, restore and uninstall |
+| --- | --- | --- | --- |
+| Windows 10 22H2 x64 (19045) | Pending | Pending | Pending |
+| Windows 11 x64 | Pending | Pending | Pending |
+
+The packaged Electron test signs in again after relaunch and opens the farm created on first use. Run it on either developer test host with `node tests/browser.cjs dist/win-unpacked/FarmPulses.exe` after the build.
+
+Check first launch, file uploads, Excel save dialogs, an application restart, shutdown without leftover processes and upgrade with existing data. Rehearse recovery with a separate test profile and compare restored records and files. Confirm the local data directory survives uninstall. Review dependency and signing requirements before distribution.
 
 When changing either source revision, review the staging transformations before changing the pins. In particular, verify dynamic routes, local media handling, new external calls and database migrations.

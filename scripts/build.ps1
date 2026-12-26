@@ -1,4 +1,4 @@
-# Developer command. Build on Windows 11 x64 from clean, private inputs.
+# Developer command. Build on Windows 10 or 11 x64 from clean, private inputs.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 function Invoke-BuildStep {
@@ -9,6 +9,9 @@ function Invoke-BuildStep {
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
     throw 'Use a 64-bit Windows build machine.'
 }
+$buildNumber = [int](Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'CurrentBuildNumber')
+if ($buildNumber -lt 10240) { throw 'Windows 10 or 11 is required.' }
+Write-Host "Building FarmPulses for Windows 10 and 11 x64 on build $buildNumber"
 foreach ($source in 'backend','frontend') {
     if (!(Test-Path ".private/$source/.git")) { throw "Missing source checkout in .private/$source" }
 }
