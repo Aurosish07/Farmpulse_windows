@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { gateway } = require('./gateway.cjs');
 
-async function launch(root, home, onFailure, python) {
+async function launch(root, home, onFailure, python, node = process.execPath) {
   const token = crypto.randomBytes(32).toString('hex');
   const children = new Set();
   let proxy, stopping;
@@ -25,7 +25,17 @@ async function launch(root, home, onFailure, python) {
   }
   function run(executable, args, env, api) {
     return new Promise((resolve, reject) => {
-      const child = spawn(executable, args, { windowsHide: true, env: {...process.env, ...env} });
+      const environment = {...process.env, ...env};
+      delete environment.ELECTRON_RUN_AS_NODE;
+      delete environment.NODE_OPTIONS;
+      delete environment.NODE_PATH;
+      const child = spawn(executable, args, {
+        cwd: path.dirname(args[0] || executable), windowsHide: true, env: environment
+      });
+      let detail = '';
+      child.stderr.on('data', chunk => {
+        detail = (detail + chunk.toString()).slice(-3000);
+      });
       children.add(child);
       child.stdin.on('error', () => {});
       // Only the API receives the launch credential, over its private stdin.
@@ -36,14 +46,12 @@ async function launch(root, home, onFailure, python) {
       child.once('close', code => {
         clearTimeout(timer);
         children.delete(child);
-        const error = Error(name + ' stopped (' + code + ')');
+        const error = Error(name + ' stopped (' + code + ')\n' + detail.replaceAll(token, '[redacted]'));
         if (!stopping) {
           reject(error);
           if (proxy) onFailure(error);
         }
       });
-      if (process.stderr) child.stderr.pipe(process.stderr, {end: false});
-      else child.stderr.resume();
       createInterface({input: child.stdout}).on('line', line => {
         const match = /^READY (\d+)$/.exec(line);
         if (match) {
@@ -57,8 +65,8 @@ async function launch(root, home, onFailure, python) {
     const binary = path.join(root, 'api', process.platform === 'win32' ? 'farm-api.exe' : 'farm-api');
     const [api, web] = await Promise.all([
       run(python || binary, python ? [path.join(root, 'backend', 'launch.py')] : [], { FARM_HOME: home }, true),
-      run(process.execPath, [path.join(root, 'site', 'server.js')], {
-        ELECTRON_RUN_AS_NODE: '1', NODE_ENV: 'production', HOSTNAME: '127.0.0.1',
+      run(node, [path.join(root, 'site', 'server.js')], {
+        NODE_ENV: 'production', HOSTNAME: '127.0.0.1',
         NEXT_TELEMETRY_DISABLED: '1', PORT: '0'
       }, false)
     ]);

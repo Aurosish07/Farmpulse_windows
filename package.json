@@ -15,10 +15,7 @@
     "appId":"com.farmpulses.desktop",
     "productName":"FarmPulses",
     "files":["desktop/**/*","package.json"],
-    "extraResources":[
-      {"from":"stage/api","to":"api","filter":["**/*"]},
-      {"from":"stage/site","to":"site","filter":["**/*"]}
-    ],
+    "afterPack":"./scripts/pack-services.cjs",
     "win":{"target":"nsis","artifactName":"FarmPulses-Setup-${version}.${ext}"},
     "nsis":{"include":"scripts/compatibility.nsh","oneClick":true,"perMachine":false,"createDesktopShortcut":true,"deleteAppDataOnUninstall":false}
   }

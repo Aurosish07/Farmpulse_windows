@@ -33,7 +33,7 @@ async function packaged(executablePath, home) {
   const { _electron } = require('../stage/web/node_modules/playwright');
   const open = () => _electron.launch({
     executablePath, args: ['--user-data-dir=' + path.join(home, 'Profile')],
-    env: { ...process.env, LOCALAPPDATA: home, APPDATA: home }
+    env: { ...process.env, FARM_PACKAGED_TEST: '1', LOCALAPPDATA: home, APPDATA: home }
   });
   let app = await open();
   try {
@@ -57,14 +57,18 @@ async function main() {
   try {
     if (process.argv[2]) await packaged(path.resolve(process.argv[2]), home);
     else await browserTest(home);
+  } catch (error) {
+    const report = path.join(home, 'startup-error.txt');
+    if (fs.existsSync(report)) console.error('FarmPulses startup failed:', fs.readFileSync(report, 'utf8'));
+    throw error;
   } finally {
     await cleanProfile(home);
   }
 }
 
 async function browserTest(home) {
-  const app = await launch(path.resolve(__dirname, '../stage'), home,
-    error => { console.error(error); process.exitCode = 1; }, process.env.FARM_TEST_PYTHON);
+  const app = await launch(path.resolve(process.env.FARM_TEST_ROOT || path.join(__dirname, '../stage')), home,
+    error => { console.error(error); process.exitCode = 1; }, process.env.FARM_TEST_PYTHON, process.env.FARM_TEST_NODE);
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});

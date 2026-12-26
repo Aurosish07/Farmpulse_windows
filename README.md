@@ -1,6 +1,6 @@
 # FarmPulses for Windows 10 and 11
 
-This project builds a single-PC, offline edition for a fresh Windows 10 or 11 x64 installation. It is a development build. One x64 installer targets both versions. The desktop app bundles Electron and Python. Windows 10 32-bit and native ARM64 builds are outside this target.
+This project builds a single-PC, offline edition for a fresh Windows 10 or 11 x64 installation. It is a development build. One x64 installer targets both versions. The desktop app bundles Electron, Node.js and Python. The packaging hook copies the build machine’s x64 Node executable and license alongside the staged services. Windows 10 32-bit and native ARM64 builds are outside this target.
 
 [Electron 45.8.2](https://github.com/electron/electron/tree/v45.8.2#platform-support) lists Windows 10 and newer. [Python 3.12](https://docs.python.org/3.12/using/windows.html) supports Windows 8.1 and newer. The installer checks for Windows 10 or later. Use a Windows edition still receiving security updates.
 
@@ -24,6 +24,16 @@ Use a private Windows 10 or 11 x64 build machine with Git, Python 3.12 and the P
 The script exports tracked files from the pinned revisions into disposable staging folders. It applies desktop settings, replaces cloud upload operations, disables online dashboard calls, installs build dependencies, runs the API tests, freezes the Python service, builds the production site and exercises it in Edge. It then builds a per-user NSIS installer and tests the unpacked Electron app with a temporary profile.
 
 Only consider `dist/FarmPulses-Setup-0.1.0.exe` a candidate if the entire script succeeds. No release is published. Signing is not configured. Keep private checkouts, staged files, binaries and build logs out of public repositories. Never commit a client profile or production secrets.
+
+### Retry packaging
+
+If the browser test passed and the unpacked app failed, close any FarmPulses windows. With the same staged frontend and backend, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -ResumePackaging
+```
+
+This repeats the browser checks, rebuilds the installer and retests the packaged app. If startup fails, look for `FarmPulses startup failed` above the Playwright exception. Keep the resulting installer out of distribution until the relaunch test passes. Use the full build after changing the backend or frontend.
 
 ## Tests
 

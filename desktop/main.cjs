@@ -6,7 +6,9 @@ let win, services, closing = false;
 function fail(error) {
   if (closing) return;
   closing = true;
-  dialog.showErrorBox('FarmPulses could not continue', error.message + '\nYour records remain in the local data folder.');
+  if (process.env.FARM_PACKAGED_TEST === '1') {
+    require('node:fs').writeFileSync(path.join(process.env.LOCALAPPDATA, 'startup-error.txt'), error.stack || error.message);
+  } else dialog.showErrorBox('FarmPulses could not continue', error.message + '\nYour records remain in the local data folder.');
   app.quit();
 }
 
@@ -23,7 +25,8 @@ async function open() {
   await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
     '<style>body{display:grid;place-content:center;background:#edf4ed;height:90vh;color:#18543e;font:18px Segoe UI;text-align:center}</style><h1>FarmPulses</h1>Opening your local records…'
   ));
-  services = await launch(root, home, fail);
+  const node = app.isPackaged ? path.join(root, 'node.exe') : process.env.npm_node_execpath || 'node';
+  services = await launch(root, home, fail, undefined, node);
   if (closing) return services.stop();
   const { origin, token, start } = services;
   const local = url => url.startsWith(origin + '/');
